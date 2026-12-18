@@ -1,6 +1,5 @@
 google-play-scraper==1.2.7
-pandas
-langdetect
-seaborn
-matplotlib
-requests
+pandas==3.1.2
+langdetect==1.0.9
+scikit-learn==1.10.0
+joblib==1.6.0

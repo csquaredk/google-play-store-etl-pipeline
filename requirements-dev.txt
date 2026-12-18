@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest==9.2.0
+# Only for the preserved historical notebooks:
+seaborn==0.13.2
+matplotlib==3.11.2
+requests==2.34.2

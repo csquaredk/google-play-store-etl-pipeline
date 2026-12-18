@@ -1,35 +1,24 @@
+"""Inspect an existing database without creating or changing it."""
+import argparse
 import sqlite3
+from pathlib import Path
 import pandas as pd
 
-def peek_database():
-    # Open the database connection safely using the correct database name
-    with sqlite3.connect('play_store.db') as conn:
-        
-        # 1. Pull the Manager's Telemetry Report
-        telemetry_query = """
-            SELECT run_id, batch_id, app_name, run_date, total_scraped, rows_inserted, duplicates_skipped, runtime_seconds, status
-            FROM ingestion_batches
-            ORDER BY run_id DESC
-        """
-        telemetry_df = pd.read_sql(telemetry_query, conn)
-        
-        # 2. Pull a sample of your clean, baseline data (removed hardcoded run_id)
-        sample_reviews_query = """
-            SELECT r.app_id, a.app_name, r.rating, r.clean_text, r.is_english_flag, r.run_id, b.batch_id
-            FROM reviews r
-            JOIN apps a ON r.app_id = a.app_id
-            JOIN ingestion_batches b ON r.run_id = b.run_id
-            WHERE r.is_clean_baseline = 1
-            LIMIT 5
-        """
-        reviews_df = pd.read_sql(sample_reviews_query, conn)
 
-    # Display the results!
-    print("=== TELEMETRY SUMMARY (LATEST RUN) ===")
-    print(telemetry_df.head(20).to_string()) 
+def peek_database(db_name='play_store.db'):
+    path=Path(db_name).resolve(strict=True)
+    conn=sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)
+    try:
+        telemetry=pd.read_sql_query('SELECT * FROM ingestion_batches ORDER BY run_id DESC LIMIT 20',conn)
+        sample=pd.read_sql_query('''SELECT a.app_name,r.rating,r.clean_text,r.review_date
+          FROM reviews r JOIN apps a USING(app_id) WHERE r.is_clean_baseline=1
+          ORDER BY r.internal_id LIMIT 5''',conn)
+    finally:
+        conn.close()
+    print('=== LATEST 20 APP RUNS ==='); print(telemetry.to_string(index=False))
+    print('=== HIGH INFORMATION SAMPLE ==='); print(sample.to_string(index=False))
 
-    print("\n=== SAMPLE OF CLEAN BASELINE REVIEWS ===")
-    print(reviews_df.to_string())
 
-if __name__ == "__main__":
-    peek_database()
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(); parser.add_argument('--db',default='play_store.db')
+    peek_database(parser.parse_args().db)

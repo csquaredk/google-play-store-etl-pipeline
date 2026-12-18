@@ -8,3 +8,13 @@
 
 # Python cache
 __pycache__/
+
+# Local environments, private snapshots, model artifacts and analysis output
+.venv/
+.pytest_cache/
+*.db-*
+*.sqlite-*
+*.sqlite3
+*.joblib
+outputs/
+data/
